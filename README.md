@@ -1,5 +1,44 @@
-# 10-K Risk Factor Changes
+## Interim pilot
 
-This Rutgers CS 210 project tests whether year-to-year changes in Item 1A (Risk Factors) improve 60-trading-day stock volatility forecasts beyond what stock price history already tells us.
+The pilot covers Apple's and Costco's fiscal 2023 and 2024 Form 10-K filings.
+It compares the length of Item 1A, where each company describes its risk factors.
 
-The first pilot will check whether the parser can extract the full risk factors section from real SEC filings.
+| Company | 2023 words | 2024 words | Net change |
+|---|---:|---:|---:|
+| Apple | 9,790 | 9,909 | +119 (+1.22%) |
+| Costco | 5,812 | 5,914 | +102 (+1.75%) |
+
+Apple added more words, while Costco had the larger percentage increase. Word
+counts alone cannot tell us whether a company introduced a new risk or rewrote
+an existing paragraph. Comparing the language and testing its relationship to
+future volatility are the next steps.
+
+## Reproduce the pilot
+
+Use Python 3 and a running PostgreSQL server with `psql` available in your
+terminal. Run the commands from the repository root. Create the project
+database once:
+
+```sh
+createdb risk_pilot
+```
+
+Then run:
+
+```sh
+python3 collect.py
+python3 extract.py
+psql -d risk_pilot -v ON_ERROR_STOP=1 -f sql/schema.sql
+python3 load.py
+psql -d risk_pilot -v ON_ERROR_STOP=1 -f sql/quality.sql
+psql -d risk_pilot -v ON_ERROR_STOP=1 -f sql/annual_changes.sql
+```
+
+The collector asks for a name and email for the SEC request. It saves the HTML
+filings in `data/raw/`. The extractor writes one Item 1A text file per filing
+to `data/sections/`. The SEC accession number connects each text file to its
+filing in PostgreSQL.
+
+The pilot produces four filing records and two year-over-year comparisons.
+The saved query results are in `evidence/quality.csv` and
+`evidence/annual_changes.csv`.
