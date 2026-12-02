@@ -51,3 +51,15 @@ and writes `pilot_filings_2023_2024.csv` using the same columns as
 `pilot_filings.csv`. It selects original 10-Ks by the calendar year the SEC
 accepted them in New York. The fiscal period end and filing date are recorded
 separately.
+
+For the historical pilot, run `python3 list_pilot_filings.py --historical`.
+It reads recent and archived SEC submissions and writes
+`pilot_filings_2016_2024.csv`, with one row per accession. For each company,
+it includes the 10-Ks accepted from 2016 through 2024 plus the most recent
+earlier fiscal period disclosed before the window. That extra filing supplies
+the comparison for the first in-range report.
+
+`evidence/pilot_history_coverage.csv` lists each company's in-range count and
+the accession numbers of its first filing and predecessor. It flags a missing
+predecessor, a company with no in-range filings, or a gap outside the 350–380
+days used by the annual comparison query.
