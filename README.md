@@ -42,3 +42,12 @@ filing in PostgreSQL.
 The pilot produces four filing records and two year-over-year comparisons.
 The saved query results are in `evidence/quality.csv` and
 `evidence/annual_changes.csv`.
+
+## List filings for the 10-company pilot
+
+Run `python3 list_pilot_filings.py` and enter your name and contact email, or
+set `SEC_USER_AGENT` before running it. The script reads `pilot_companies.csv`
+and writes `pilot_filings_2023_2024.csv` using the same columns as
+`pilot_filings.csv`. It selects original 10-Ks by the calendar year the SEC
+accepted them in New York. The fiscal period end and filing date are recorded
+separately.
