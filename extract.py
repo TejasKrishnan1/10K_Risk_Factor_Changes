@@ -1,8 +1,10 @@
-"""Save Item 1A from the local 10-K filings listed in pilot_filings.csv."""
-import csv
+"""Save Item 1A from the local 10-K filings listed in the selected filing CSV."""
 import re
 from html.parser import HTMLParser
 from pathlib import Path
+from tempfile import NamedTemporaryFile
+
+from manifest import DEFAULT, manifest_argument, read_manifest
 
 ROOT = Path(__file__).resolve().parent
 BLOCKS = {"p", "div", "tr", "td", "br", "li", "h1", "h2", "h3", "h4", "h5", "h6"}
@@ -64,30 +66,29 @@ def extract_item_1a(html):
     return max(sections, key=len, default="")
 
 
-def main():
+def main(manifest=DEFAULT):
     output = ROOT / "data" / "sections"
     output.mkdir(parents=True, exist_ok=True)
 
-    with (ROOT / "pilot_filings.csv").open(encoding="utf-8", newline="") as file:
-        for row in csv.DictReader(file):
-            accession = row["accession"]
-            raw = ROOT / "data" / "raw" / f"{accession}.html"
-            if not raw.is_file():
-                raise SystemExit(f"Missing {raw.name}. Run python3 collect.py first.")
+    for row in read_manifest(manifest):
+        accession = row["accession"]
+        raw = ROOT / "data" / "raw" / f"{accession}.html"
+        if not raw.is_file():
+            raise SystemExit(f"Missing {raw.name}. Run python3 collect.py first.")
 
-            section = extract_item_1a(raw.read_text(encoding="utf-8"))
-            if not section:
-                raise SystemExit(f"Could not locate Item 1A in {raw.name}.")
+        section = extract_item_1a(raw.read_text(encoding="utf-8"))
+        if not section:
+            raise SystemExit(f"Could not locate Item 1A in {raw.name}.")
 
-            path = output / f"{accession}.txt"
-            temp = path.with_suffix(".tmp")
-            temp.write_text(section + "\n", encoding="utf-8")
-            temp.replace(path)
+        path = output / f"{accession}.txt"
+        with NamedTemporaryFile(mode="w", encoding="utf-8", dir=output, delete=False) as temp:
+            temp.write(section + "\n")
+        Path(temp.name).replace(path)
 
-            words = len(section.split())
-            flag = " (short section: review boundaries)" if words < 1500 else ""
-            print(f"{row['ticker']} {row['report_date']}: {words:,} words{flag}")
+        words = len(section.split())
+        flag = " (short section: review boundaries)" if words < 1500 else ""
+        print(f"{row['ticker']} {row['report_date']}: {words:,} words{flag}")
 
 
 if __name__ == "__main__":
-    main()
+    main(manifest_argument(__doc__))

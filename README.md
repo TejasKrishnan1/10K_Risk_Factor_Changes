@@ -63,3 +63,19 @@ the comparison for the first in-range report.
 the accession numbers of its first filing and predecessor. It flags a missing
 predecessor, a company with no in-range filings, or a gap outside the 350–380
 days used by the annual comparison query.
+
+## Process a selected filing list
+
+After creating the database and tables as shown above, pass the same CSV to
+each step. For example, to process the historical pilot:
+
+```sh
+python3 collect.py --manifest pilot_filings_2016_2024.csv
+python3 extract.py --manifest pilot_filings_2016_2024.csv
+python3 load.py --manifest pilot_filings_2016_2024.csv
+```
+
+You can also use `pilot_filings_2023_2024.csv` or a subset with the same
+columns. Without `--manifest`, each script uses the original four filings.
+Raw HTML and extracted sections are saved by accession number, so overlapping
+lists can reuse downloads and update the same PostgreSQL records.

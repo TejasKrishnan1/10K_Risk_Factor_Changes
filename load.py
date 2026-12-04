@@ -4,42 +4,41 @@ import io
 from pathlib import Path
 import subprocess
 
+from manifest import DEFAULT, manifest_argument, read_manifest
+
 ROOT = Path(__file__).resolve().parent
 
 
-def make_csv():
+def make_csv(manifest=DEFAULT):
     """Build one database import row per accession before starting the transaction."""
     output = io.StringIO(newline="")
     writer = csv.writer(output)
 
-    with (ROOT / "pilot_filings.csv").open(encoding="utf-8", newline="") as source:
-        for row in csv.DictReader(source):
-            accession = row["accession"]
-            raw_path = Path("data/raw") / f"{accession}.html"
-            if not (ROOT / raw_path).is_file():
-                raise ValueError(f"Missing {raw_path}. Run collect.py first.")
+    for row in read_manifest(manifest):
+        accession = row["accession"]
+        raw_path = Path("data/raw") / f"{accession}.html"
+        if not (ROOT / raw_path).is_file():
+            raise ValueError(f"Missing {raw_path}. Run collect.py first.")
 
-            section_path = ROOT / "data/sections" / f"{accession}.txt"
-            section = section_path.read_text(encoding="utf-8").strip()
-            words = len(section.split())
-            if words == 0:
-                raise ValueError(f"Empty Item 1A section in {section_path.name}.")
+        section_path = ROOT / "data/sections" / f"{accession}.txt"
+        section = section_path.read_text(encoding="utf-8").strip()
+        words = len(section.split())
+        if words == 0:
+            raise ValueError(f"Empty Item 1A section in {section_path.name}.")
 
-            writer.writerow([
-                accession, row["cik"], row["ticker"], row["report_date"],
-                row["filing_date"], row["accepted_at"], row["source_url"],
-                raw_path.as_posix(), section, words,
-                "review_short" if words < 1500 else "ok",
-            ])
+        writer.writerow([
+            accession, row["cik"], row["ticker"], row["report_date"],
+            row["filing_date"], row["accepted_at"], row["source_url"],
+            raw_path.as_posix(), section, words,
+            "review_short" if words < 1500 else "ok",
+        ])
 
-    if output.tell() == 0:
-        raise ValueError("pilot_filings.csv contains no filings.")
     return output.getvalue()
 
 
-def main():
+def main(manifest=DEFAULT):
     try:
-        rows = make_csv()
+        rows = make_csv(manifest)
     except (OSError, ValueError, KeyError) as error:
         raise SystemExit(f"Could not read the pilot inputs: {error}")
 
@@ -55,4 +54,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    main(manifest_argument(__doc__))
