@@ -79,3 +79,22 @@ You can also use `pilot_filings_2023_2024.csv` or a subset with the same
 columns. Without `--manifest`, each script uses the original four filings.
 Raw HTML and extracted sections are saved by accession number, so overlapping
 lists can reuse downloads and update the same PostgreSQL records.
+
+## Item 1A boundary review
+
+The [boundary review](evidence/item_1a_boundary_review.csv) covers 30 of the
+100 historical pilot filings. For each of the ten issuers, the sample includes
+one filing from each acceptance-year band (2015–2017, 2018–2021 and 2022–2024).
+Within each band, the selection cycles through the years in ticker order.
+
+A pass means the extract starts immediately after the substantive Item 1A
+heading, includes the final risk passage, and stops before the next item.
+For each row, the opening and closing excerpts were checked against the
+surrounding headings in the original HTML. A second HTML parser also matched
+the full text between those excerpts after normalizing Unicode and ignoring
+whitespace and case. The SHA-256 identifies the exact extracted text file.
+
+All 30 passed the boundary check and ended before Item 1B. Eight retained
+page numbers or footer text after the last risk sentence. The CSV records
+those cases separately because layout text can affect year-over-year word
+counts. The other 70 filings have not had this boundary review.
