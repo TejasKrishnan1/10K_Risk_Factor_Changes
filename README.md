@@ -189,3 +189,43 @@ Across the 471 annual pairs, the matcher linked 33,954 unchanged and 16,238
 edited passage pairs. Apple's 2023–2024 comparison illustrates the distinction:
 2023 paragraph 13 shares wording with 2024 paragraphs 13, 14 and 16, while
 2024 paragraph 88 on EU app distribution is classified as added.
+
+## Filing-level disclosure features
+
+[The feature table](evidence/filing_text_features.csv) has one row per annual
+pair, keyed by the prior and current SEC accession numbers. After generating
+the paragraph matches, run `python3 filing_text_features.py` to rebuild it.
+For an offline run, pass `--dictionary PATH` with the same 2014 dictionary
+file. Both paths check the file's SHA-256 before scoring.
+
+| Columns | Meaning |
+| --- | --- |
+| `added_share`, `removed_share` | Added count divided by all current paragraphs, and removed count divided by all prior paragraphs. Each source paragraph appears once on its side. |
+| `partial_current_share`, `partial_prior_share` | Share of each side that was unpaired but shared a run of at least 12 words with the opposite filing. These have their own counts and are excluded from the added and removed numerators. |
+| `word_count_change`, `relative_length_change` | Current minus prior extracted section word count, and that difference divided by the prior count. Whitespace splitting preserves the original SQL word counts, including retained layout text. |
+| `tfidf_cosine_distance`, `idf_documents` | One minus cosine similarity between the two cleaned sections, and the number of training documents used for that row's weights. Zero distance means the term-frequency profiles coincide in the fitted vocabulary. |
+| `negative_share_change`, `uncertainty_share_change` | Current minus prior dictionary-word shares, expressed as fractions. Multiply by 100 for percentage points. Both sides' hits and token totals are available for inspection. |
+
+TF-IDF and dictionary scoring use the original wording of every retained
+passage, including headings, in its filing order. For TF-IDF, alphanumeric
+tokens contribute their raw frequencies. An observed term receives weight
+`1 + log((1 + N) / (1 + document_frequency))`. For a training row, only
+current filings in eligible 2016–2020 pairs accepted by that row's SEC
+timestamp enter the vocabulary and weights. Filings with the same timestamp
+enter together. From 2021 onward the vocabulary and weights stay frozen at
+249 documents. Unseen terms are ignored. An empty vector raises an error.
+This is a filing-date split; outcome-window purging takes place when price
+data are joined for forecasting.
+
+Tone uses exact, case-insensitive matches against the negative and uncertainty
+lists in the 2014 Loughran–McDonald dictionary. Each denominator counts runs
+of English letters, including repeated words; numbers and punctuation act as
+separators. Scores measure word use and do not account for negation.
+[Dictionary authors and academic-use terms](https://sraf.nd.edu/loughranmcdonald-master-dictionary/) ·
+[Pinned 2014 release copy](https://github.com/quanteda/quanteda.sentiment/blob/0f2a11a01afe41d02eecbe38af36f9e403e4dff3/sources/Loughran-McDonald/Loughran_and_McDonald_2014.cat)
+
+For Apple's 2024 filing, one added paragraph out of 115 gives an added share
+of 0.87%. One removed paragraph out of 112 gives a removed share of 0.89%.
+Seven current and four prior paragraphs had partial overlap. The section
+grew by 119 words. Negative-word hits rose from 455/9,998 to 465/10,124,
+an increase of about 0.042 percentage points.
