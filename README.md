@@ -98,3 +98,40 @@ All 30 passed the boundary check and ended before Item 1B. Eight retained
 page numbers or footer text after the last risk sentence. The CSV records
 those cases separately because layout text can affect year-over-year word
 counts. The other 70 filings have not had this boundary review.
+
+## Expanded filing sample
+
+[The study roster](study_companies.csv) retains the ten pilot companies and
+includes 20 issuers each in information technology, consumer staples and
+consumer discretionary. This is a fixed convenience sample. Filing history
+follows each listed CIK, so coverage can start late for a newer registrant.
+The roster does not reconstruct historical sector membership.
+
+The [filing manifest](study_filings_2016_2024.csv) covers original 10-Ks
+accepted in 2016–2024 and the available predecessor for each issuer.
+[History coverage](evidence/study_history_coverage.csv) records the first
+filing and predecessor by company. To rebuild the study from the repository
+root with the PostgreSQL schema installed:
+
+```sh
+python3 list_pilot_filings.py --study
+python3 collect.py --manifest study_filings_2016_2024.csv
+python3 study_coverage.py
+python3 load.py --manifest data/study_usable_filings.csv
+```
+
+The coverage step saves extracted text and the usable filing list under
+`data/`. It counts a section as usable when the extractor finds both headings
+and returns at least 1,500 words, the pilot's short-section review threshold.
+[Exclusions](evidence/study_exclusions.csv) identify the accession and reason.
+[Issuer coverage](evidence/study_coverage.csv) counts consecutive usable
+filings with fiscal period ends 350–380 days apart. Boundary review covers
+the 30 filings documented above.
+
+The manifest contains 510 in-range filings and 52 predecessor filings.
+Of the 562 documents, 532 passed the automated screen across 58 issuers,
+yielding 471 annual pairs. Twenty extracts were shorter than 1,500 words,
+and the extractor could not locate Item 1A in ten filings. All ten Clorox
+filings and all ten Expedia filings were excluded. The [database load
+check](evidence/study_load_check.csv) records identical counts after both
+loads into a fresh study database.

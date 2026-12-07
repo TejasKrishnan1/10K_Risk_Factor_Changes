@@ -1,4 +1,4 @@
-"""List original 10-Ks for the pilot companies using SEC submissions metadata."""
+"""List original 10-Ks for the pilot or expanded study using SEC submissions metadata."""
 
 import argparse
 import csv
@@ -90,14 +90,19 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--historical", action="store_true",
                         help="list 2016–2024 filings and each company's preceding original 10-K")
-    historical = parser.parse_args().historical
+    parser.add_argument("--study", action="store_true",
+                        help="run the historical lookup for study_companies.csv")
+    args = parser.parse_args()
+    historical = args.historical or args.study
+    companies = ROOT / ("study_companies.csv" if args.study else "pilot_companies.csv")
+    coverage_path = ROOT / "evidence/study_history_coverage.csv" if args.study else COVERAGE
     contact = os.environ.get("SEC_USER_AGENT") or input("Enter your name and email for the SEC request: ")
     if "@" not in contact:
         raise SystemExit("Please include a contact email for SEC requests.")
 
     rows = []
     coverage = []
-    with (ROOT / "pilot_companies.csv").open(encoding="utf-8", newline="") as source:
+    with companies.open(encoding="utf-8", newline="") as source:
         for company in csv.DictReader(source):
             ticker = company["ticker"]
             try:
@@ -115,6 +120,8 @@ def main():
 
     rows.sort(key=lambda row: (row["ticker"], row["report_date"], row["accession"]))
     target = HISTORY if historical else OUTPUT
+    if args.study:
+        target = ROOT / "study_filings_2016_2024.csv"
     with TemporaryDirectory(dir=ROOT) as temp:
         path = Path(temp) / target.name
         with path.open("w", encoding="utf-8", newline="") as output:
@@ -122,13 +129,13 @@ def main():
             writer.writeheader()
             writer.writerows(rows)
         if historical:
-            audit = Path(temp) / COVERAGE.name
+            audit = Path(temp) / coverage_path.name
             with audit.open("w", encoding="utf-8", newline="") as output:
                 writer = csv.writer(output, lineterminator="\n")
                 writer.writerow(COVERAGE_COLUMNS)
                 writer.writerows(sorted(coverage))
-            COVERAGE.parent.mkdir(exist_ok=True)
-            audit.replace(COVERAGE)
+            coverage_path.parent.mkdir(exist_ok=True)
+            audit.replace(coverage_path)
         path.replace(target)
     print(f"Saved {len(rows)} filings to {target.name}")
 

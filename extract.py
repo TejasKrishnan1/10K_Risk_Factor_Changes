@@ -66,6 +66,12 @@ def extract_item_1a(html):
     return max(sections, key=len, default="")
 
 
+def save_section(path, section):
+    with NamedTemporaryFile(mode="w", encoding="utf-8", dir=path.parent, delete=False) as temp:
+        temp.write(section + "\n")
+    Path(temp.name).replace(path)
+
+
 def main(manifest=DEFAULT):
     output = ROOT / "data" / "sections"
     output.mkdir(parents=True, exist_ok=True)
@@ -80,10 +86,7 @@ def main(manifest=DEFAULT):
         if not section:
             raise SystemExit(f"Could not locate Item 1A in {raw.name}.")
 
-        path = output / f"{accession}.txt"
-        with NamedTemporaryFile(mode="w", encoding="utf-8", dir=output, delete=False) as temp:
-            temp.write(section + "\n")
-        Path(temp.name).replace(path)
+        save_section(output / f"{accession}.txt", section)
 
         words = len(section.split())
         flag = " (short section: review boundaries)" if words < 1500 else ""

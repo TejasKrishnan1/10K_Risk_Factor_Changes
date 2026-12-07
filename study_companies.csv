@@ -1,0 +1,61 @@
+ticker,cik,sector,name
+AAPL,320193,Information Technology,Apple Inc.
+ACN,1467373,Information Technology,Accenture
+ADBE,796343,Information Technology,Adobe Inc.
+ADI,6281,Information Technology,Analog Devices
+ADSK,769397,Information Technology,Autodesk
+AKAM,1086222,Information Technology,Akamai Technologies
+AMAT,6951,Information Technology,Applied Materials
+AMD,2488,Information Technology,Advanced Micro Devices
+ANET,1596532,Information Technology,Arista Networks
+APH,820313,Information Technology,Amphenol
+AVGO,1730168,Information Technology,Broadcom
+CDNS,813672,Information Technology,Cadence Design Systems
+CDW,1402057,Information Technology,CDW Corporation
+CIEN,936395,Information Technology,Ciena
+COHR,820318,Information Technology,Coherent Corp.
+CRM,1108524,Information Technology,Salesforce
+CRWD,1535527,Information Technology,CrowdStrike
+CSCO,858877,Information Technology,Cisco
+CTSH,1058290,Information Technology,Cognizant
+DDOG,1561550,Information Technology,Datadog
+ADM,7084,Consumer Staples,Archer Daniels Midland
+BF.B,14693,Consumer Staples,Brown–Forman
+BG,1996862,Consumer Staples,Bunge Global
+CASY,726958,Consumer Staples,Casey's
+CHD,313927,Consumer Staples,Church & Dwight
+CL,21665,Consumer Staples,Colgate-Palmolive
+CLX,21076,Consumer Staples,Clorox
+COST,909832,Consumer Staples,Costco
+DG,29534,Consumer Staples,Dollar General
+DLTR,935703,Consumer Staples,Dollar Tree
+EL,1001250,Consumer Staples,Estée Lauder Companies (The)
+GIS,40704,Consumer Staples,General Mills
+HRL,48465,Consumer Staples,Hormel Foods
+HSY,47111,Consumer Staples,Hershey Company (The)
+KDP,1418135,Consumer Staples,Keurig Dr Pepper
+KHC,1637459,Consumer Staples,Kraft Heinz
+KMB,55785,Consumer Staples,Kimberly-Clark
+KO,21344,Consumer Staples,Coca-Cola Company (The)
+KR,56873,Consumer Staples,Kroger
+MDLZ,1103982,Consumer Staples,Mondelez International
+ABNB,1559720,Consumer Discretionary,Airbnb
+AMZN,1018724,Consumer Discretionary,Amazon
+APTV,1521332,Consumer Discretionary,Aptiv
+AZO,866787,Consumer Discretionary,AutoZone
+BBY,764478,Consumer Discretionary,Best Buy
+BKNG,1075531,Consumer Discretionary,Booking Holdings
+CCL,815097,Consumer Discretionary,Carnival Corporation
+CMG,1058090,Consumer Discretionary,Chipotle Mexican Grill
+CVNA,1690820,Consumer Discretionary,Carvana
+DASH,1792789,Consumer Discretionary,DoorDash
+DECK,910521,Consumer Discretionary,Deckers Brands
+DHI,882184,Consumer Discretionary,D. R. Horton
+DPZ,1286681,Consumer Discretionary,Domino's
+DRI,940944,Consumer Discretionary,Darden Restaurants
+EBAY,1065088,Consumer Discretionary,eBay Inc.
+EXPE,1324424,Consumer Discretionary,Expedia Group
+F,37996,Consumer Discretionary,Ford Motor Company
+GM,1467858,Consumer Discretionary,General Motors
+GPC,40987,Consumer Discretionary,Genuine Parts Company
+GRMN,1121788,Consumer Discretionary,Garmin
