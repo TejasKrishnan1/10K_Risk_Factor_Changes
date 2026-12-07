@@ -135,3 +135,57 @@ and the extractor could not locate Item 1A in ten filings. All ten Clorox
 filings and all ten Expedia filings were excluded. The [database load
 check](evidence/study_load_check.csv) records identical counts after both
 loads into a fresh study database.
+
+## Match Item 1A paragraphs across years
+
+After running the expanded filing study, use Python 3.10 or later:
+
+```sh
+python3 -m pip install -r requirements.txt
+python3 match_paragraphs.py
+python3 -m unittest discover -s tests
+```
+
+`data/paragraph_matches.csv` identifies both filings by accession and each
+passage by its one-based paragraph number, line range in `data/sections/`,
+and wording. Filter by ticker and the current accession to inspect one annual
+pair. Only adjacent eligible filings 350–380 fiscal days apart are compared,
+and the earlier filing must already have been accepted.
+
+Paragraph boundaries come from the original HTML, aligned to the saved Item
+1A text. Headings and short disclosures are retained. Source line wraps and
+inline spacing do not start new paragraphs. For positioned HTML, runs with the
+same emphasis and a vertical step of 0–20 pixels are grouped. Recognized
+standalone page furniture is dropped. A lowercase continuation across a
+removed footer rejoins an unfinished passage. Unusual layouts can still split
+or join passages differently across years.
+
+Matching uses only the two filings in a pair:
+
+1. Match exact text after normalizing case, typographic quotes, Unicode and
+   whitespace. Search the entire section, so a reordered paragraph keeps its
+   match. Pair repeated identical occurrences in filing order.
+2. For remaining passages, score overlap of adjacent token pairs, including
+   punctuation and numbers. The score is twice the shared count divided by the
+   two counts combined. Keep candidates scoring at least 0.65 with four shared
+   token pairs. Choose the one-to-one assignment with maximum total score.
+   These matches are labeled `edited`; the score measures wording overlap.
+3. For unpaired passages, search the entire opposite filing for runs of at
+   least 12 identical normalized words. `partial_current` and `partial_prior`
+   list the opposite paragraph numbers that share wording. This can reveal
+   splits, merges or repeated boilerplate. Remaining passages are labeled
+   `added` or `removed`. A substantial paraphrase can receive either label.
+
+The [worked examples](evidence/paragraph_match_examples.csv) include an Apple
+paragraph redistributed across multiple disclosures, a new Apple passage on
+EU app distribution, and two Chipotle passages whose relative order reversed.
+The full passage output is generated locally.
+The examples also include nine edited matches spot-checked across three score
+bands (0.65–<0.75, 0.75–<0.90 and 0.90–1). Within each band the three lowest
+SHA-256 values of `accession/current_paragraph` determined the sample.
+The notes describe what changed in each selected passage.
+
+Across the 471 annual pairs, the matcher linked 33,954 unchanged and 16,238
+edited passage pairs. Apple's 2023–2024 comparison illustrates the distinction:
+2023 paragraph 13 shares wording with 2024 paragraphs 13, 14 and 16, while
+2024 paragraph 88 on EU app distribution is classified as added.
