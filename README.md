@@ -229,3 +229,71 @@ of 0.87%. One removed paragraph out of 112 gives a removed share of 0.89%.
 Seven current and four prior paragraphs had partial overlap. The section
 grew by 119 words. Negative-word hits rose from 455/9,998 to 465/10,124,
 an increase of about 0.042 percentage points.
+
+## Daily prices and filing windows
+
+The price panel covers the 60 study stocks and SPY, the S&P 500 ETF used as
+the market benchmark. The Yahoo Finance request spans January 2014 through
+April 2025, providing a buffer around the 2016–2024 filing period. The
+collector uses the study ticker for joins and the vendor ticker for downloads
+(for example, `BF.B` maps to `BF-B`). The SEC CIK comes from the study roster.
+Yahoo supplies the symbol, security name, instrument type, currency and time
+zone. Historical prices follow the vendor's ticker series across name changes.
+
+From the repository root, reconstruct the panel and verify it against the
+saved evidence:
+
+```sh
+python3 -m pip install -r requirements.txt
+python3 collect_prices.py
+python3 price_coverage.py --check
+```
+
+The collector reuses completed responses in `data/quotes/` after an
+interruption. The coverage script can run offline once the cache is complete.
+It writes `data/daily_prices.csv`, keyed by study ticker and exchange session,
+with both the vendor close and the split- and dividend-adjusted close.
+Use ratios of adjusted closes for returns. A later download can revise
+historical values. Preserve the cache to reproduce the exact snapshot.
+To audit a new vintage, use a fresh directory with `--cache DIR` on both
+scripts and run the coverage script without `--check` to regenerate evidence.
+[Yahoo's adjustment methodology](https://help.yahoo.com/kb/SLN28256.html)
+
+[Price sources and coverage](evidence/price_sources.csv) records the canonical
+chart URL, market metadata, usable dates, interior session gaps and two
+SHA-256 hashes per symbol. The response hash identifies the exact downloaded
+bytes. The series hash covers the dates, closes and adjusted closes used by
+the study, so a change in live quote metadata alone does not break the check.
+The audit rejects a wrong symbol, currency, time zone, instrument type,
+frequency, duplicate or off-calendar date, inconsistent array lengths, and
+nonpositive or nonfinite prices. Null prices leave a gap.
+
+[Coverage by filing](evidence/filing_price_coverage.csv) joins each annual pair
+to prices by its current accession. The SEC acceptance timestamp determines
+the windows. The pinned XNYS session calendar supplies the opens and closes,
+including holidays and shortened sessions.
+
+| Window | Boundaries | Coverage requirement |
+| --- | --- | --- |
+| Trailing | Ends at the last session close strictly before SEC acceptance. | 61 consecutive stock and SPY closes ending at the cutoff. |
+| Forward | The forecast is made at the close of the first session whose open is strictly after SEC acceptance. The window ends 60 sessions later. | The forecast close and the next 60 closes for both instruments. |
+
+A premarket filing can use that day's close as its forecast anchor. An
+intraday or after-hours filing uses the next session's close. The first
+forward return runs from the forecast close to the following close. Each
+filing row includes all four observed close counts and a reason for each
+incomplete window. No missing close is filled or skipped over.
+
+As a corporate-action spot check, Apple's adjusted close rose 3.39% from
+August 28 to August 31, 2020, across its four-for-one split. From August 6
+to August 7, its close fell 2.45% while its adjusted close fell 2.27%,
+consistent with the quarterly dividend. Both comparisons use the cached series.
+[Apple's split and dividend history](https://investor.apple.com/dividend-history/)
+
+The snapshot contains 166,166 daily observations across 61 instruments.
+All 471 filing pairs from 57 issuers have complete windows. For example,
+Adobe's January 19, 2016 filing was accepted at 8:05 a.m. Eastern. Its
+trailing window ends Friday, January 15, before the market holiday. Its
+forecast close is January 19 and its 60th forward return ends April 14.
+Completeness measures trading-session coverage. The data are a retrospective
+adjusted-price snapshot and do not establish the historical vendor vintage.
