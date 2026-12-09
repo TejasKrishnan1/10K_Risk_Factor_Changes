@@ -4,7 +4,7 @@ from unittest.mock import patch
 
 from streamlit.testing.v1 import AppTest
 
-from filing_explorer import catalog, markup_pair
+from filing_explorer import catalog, changed_passages, find_passages, markup_pair
 
 APP = Path(__file__).resolve().parents[1] / "filing_explorer.py"
 
@@ -68,3 +68,36 @@ class ExplorerTests(unittest.TestCase):
         self.assertFalse(app.exception)
         self.assertEqual(app.selectbox[1].value, "0000320193-24-000123")
         self.assertEqual(len(app.metric), 4)
+
+    def test_search_checks_both_versions_once_per_passage(self):
+        _, entries, _ = catalog()
+        prior, current = entries["0000320193-24-000123"][3:]
+        pair = (prior["accession"], current["accession"])
+        rows = changed_passages(prior, current)
+        hits = find_passages("DIGITAL MARKETS ACT", [pair])[pair[1]]
+        expected = [i for i, row in enumerate(rows) if any(
+            "digital markets act" in row[field].lower() for field in ("current_text", "prior_text"))]
+        self.assertEqual(list(hits), expected)
+        self.assertTrue(any(not rows[i]["current_text"] for i in hits))
+        self.assertEqual(find_passages(".*", [pair]), {})
+
+    def test_search_filters_companies_and_opens_matching_filing_offline(self):
+        with patch("urllib.request.urlopen", side_effect=AssertionError("Unexpected download")):
+            app = AppTest.from_file(str(APP)).run()
+            app.radio[0].set_value("Search changed passages").run()
+            app.selectbox[0].set_value("AAPL").run()
+            self.assertGreater(len(app.selectbox[1].options), 1)
+            app.text_input[0].set_value(" alternative payment processing ").run()
+            app.selectbox[1].set_value("0000320193-24-000123").run()
+            _, entries, _ = catalog()
+            prior, current = entries[app.selectbox[1].value][3:]
+            index = next(i for i, row in enumerate(changed_passages(prior, current))
+                         if row["status"] == "added" and str(row["current_paragraph"]) == "88")
+            self.assertTrue(any("current ¶88" in option for option in app.selectbox[2].options))
+            app.selectbox[2].set_value(index).run()
+            self.assertFalse(app.exception)
+            self.assertTrue(any("Paragraph 88" in c.value for c in app.caption))
+            self.assertTrue(any("000032019324000123" in m.value for m in app.markdown))
+            app.selectbox[0].set_value("COST").run()
+            self.assertTrue(any("No changed passages match" in m.value for m in app.info))
+            self.assertFalse(app.exception)

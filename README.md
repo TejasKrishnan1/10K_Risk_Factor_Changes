@@ -45,6 +45,8 @@ python -m streamlit run filing_explorer.py
 
 Open the **Local URL** shown in the terminal. The explorer opens on Apple’s added EU app distribution and payment disclosure. The original filings and forecasts appear below it. Choose **Edited** in the sidebar to compare wording, or select another company and filing. Select **Load all changed passages** to see the full side-by-side comparison. The included passage bundle covers every filing in the explorer and works offline after setup. Press **Ctrl+C** to stop the app.
 
+Choose **Search changed passages** to look for a keyword or phrase in either year's text. You can search all companies or filter by ticker or company name. For example, select **AAPL** and search for `alternative payment processing` to find Apple’s 2024 disclosure. Select a matching filing and passage to read it alongside links to both 10-Ks.
+
 ## Verify the results
 
 With the same environment active, run `python verify_results.py`. It refits the models and checks all six results tables using the included data. For a rebuild starting with SEC filings and daily prices, follow the [reproduction guide](REPRODUCE.md).

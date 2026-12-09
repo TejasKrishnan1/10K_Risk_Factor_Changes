@@ -3,12 +3,13 @@
 import csv
 import json
 import os
+import re
 from collections import Counter
 from difflib import SequenceMatcher
 from html import escape
 from pathlib import Path
 from urllib.request import Request, urlopen
-from zipfile import ZipFile
+from zipfile import BadZipFile, ZipFile
 
 import streamlit as st
 
@@ -125,7 +126,11 @@ def passage_view(rows, accession):
         st.subheader("Apple added new EU app distribution and payment terms")
     else:
         st.subheader(f"{STATUSES[status]} passage")
+    render_passage(row)
 
+
+def render_passage(row):
+    status = row["status"]
     if status in ("added", "removed"):
         prefix = "current" if status == "added" else "prior"
         st.caption(f"{prefix.title()} filing · Paragraph {row[prefix+'_paragraph']} · "
@@ -144,6 +149,72 @@ def passage_view(rows, accession):
             column.caption("No paired paragraph.")
     if links := row["overlap_in_opposite_paragraphs"]:
         st.caption(f"Matching wording also appears in opposite-filing paragraph(s) {links}.")
+
+
+def filing_links(prior, current):
+    st.markdown(f"[Prior 10-K · {prior['report_date']}]({prior['source_url']})  ·  "
+                f"[Current 10-K · {current['report_date']}]({current['source_url']})")
+
+
+@st.cache_data(max_entries=8, show_spinner=False)
+def find_passages(query, filing_pairs):
+    pattern = re.compile(re.escape(query), re.IGNORECASE)
+    results = {}
+    with ZipFile(ROOT / "evidence/explorer_passages.zip") as archive:
+        for prior, current in filing_pairs:
+            hits = {}
+            with archive.open(f"{prior}_{current}.json") as source:
+                for index, row in enumerate(json.load(source)):
+                    for side in ("current", "prior"):
+                        text = row[f"{side}_text"]
+                        if text and (match := pattern.search(text)):
+                            start = text.rfind(" ", 0, max(0, match.start() - 25)) + 1
+                            end = max(start + 110, match.end())
+                            excerpt = ("…" if start else "") + text[start:end].strip()
+                            if end < len(text):
+                                excerpt += "…"
+                            paragraph = row[f"{side}_paragraph"]
+                            hits[index] = f"{STATUSES[row['status']]} · {side} ¶{paragraph} · {excerpt}"
+                            break
+            if hits:
+                results[current] = hits
+    return results
+
+
+def search_view(companies, entries, tickers):
+    st.title("Search changed passages")
+    query = st.text_input("Keyword or phrase", placeholder="e.g. alternative payment processing").strip()
+    ticker = st.selectbox("Company", [None, *tickers],
+                          format_func=lambda t: f"{t} · {companies[t]}" if t else "All companies")
+    if not query and not ticker:
+        st.caption("Enter a phrase to search both filing years, or choose a company to browse its changes.")
+        return
+    pairs = [(prior["accession"], current["accession"]) for _, _, _, prior, current in entries.values()
+             if ticker is None or current["ticker"] == ticker]
+    try:
+        results = find_passages(query, pairs)
+    except (OSError, KeyError, ValueError, BadZipFile):
+        st.error("Search needs the complete evidence/explorer_passages.zip from the repository.")
+        return
+    if not results:
+        st.info("No changed passages match. Try a shorter phrase or a different company.")
+        return
+    count = sum(len(hits) for hits in results.values())
+    st.caption(f"Matching passages: {count:,} · Filing pairs: {len(results):,}")
+
+    def filing_label(accession):
+        current = entries[accession][4]
+        return f"{current['filing_date']} · {current['ticker']} · {companies[current['ticker']]}"
+
+    accession = st.selectbox("Matching filing", sorted(results, key=filing_label, reverse=True),
+                             format_func=filing_label)
+    hits = results[accession]
+    index = st.selectbox("Matching passage", list(hits), format_func=hits.__getitem__)
+    prior, current = entries[accession][3:]
+    row = changed_passages(prior, current)[index]
+    st.subheader(f"{STATUSES[row['status']]} passage")
+    render_passage(row)
+    filing_links(prior, current)
 
 
 def model_inputs(window):
@@ -202,12 +273,15 @@ def alphabet_comparison():
 def main():
     st.set_page_config(page_title="10-K filing explorer", layout="wide")
     st.sidebar.header("10-K risk factor explorer")
-    view = st.sidebar.radio("View", ("Study filings", "Alphabet analyst note"))
+    view = st.sidebar.radio("View", ("Study filings", "Search changed passages", "Alphabet analyst note"))
     if view == "Alphabet analyst note":
         alphabet_comparison()
         return
     companies, entries, examples = catalog()
     tickers = sorted({v[0]["ticker"] for v in entries.values()})
+    if view == "Search changed passages":
+        search_view(companies, entries, tickers)
+        return
     ticker = st.sidebar.selectbox("Company", tickers, index=tickers.index("AAPL") if "AAPL" in tickers else 0,
                                   format_func=lambda t: f"{t} · {companies[t]}")
     options = sorted((k for k, v in entries.items() if v[0]["ticker"] == ticker),
@@ -220,8 +294,7 @@ def main():
     st.caption(f"{window['sector']} · "
                f"Fiscal year ended {current['report_date']} · SEC accession {accession}")
     show_changes(accession, prior, current, features, examples)
-    st.markdown(f"[Prior 10-K · {prior['report_date']}]({prior['source_url']})  ·  "
-                f"[Current 10-K · {current['report_date']}]({current['source_url']})")
+    filing_links(prior, current)
     st.divider()
     st.subheader("60-session volatility")
     for col, (label, key) in zip(st.columns(4), (
