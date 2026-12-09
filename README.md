@@ -41,7 +41,7 @@ python -m pip install -r requirements.txt
 python -m streamlit run filing_explorer.py
 ```
 
-Open the **Local URL** shown in the terminal. Select **Apple → November 1, 2024 → Added** to inspect the EU disclosure, or **Edited** to review wording changes within matched paragraphs. The saved examples work offline after setup. **Load all changed passages** can fetch the original filings from the SEC. Press **Ctrl+C** to stop the app.
+Open the **Local URL** shown in the terminal. Select **Apple → November 1, 2024 → Added** to inspect the EU disclosure, or **Edited** to review wording changes within matched paragraphs. Select **Load all changed passages** to see the full side-by-side comparison. The included passage bundle covers every filing in the explorer and works offline after setup. Press **Ctrl+C** to stop the app.
 
 ## Verify the results
 

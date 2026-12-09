@@ -1,5 +1,6 @@
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from streamlit.testing.v1 import AppTest
 
@@ -32,3 +33,13 @@ class ExplorerTests(unittest.TestCase):
         self.assertFalse(app.exception)
         self.assertIn("No paired paragraph.", [c.value for c in app.caption])
         self.assertTrue(any("Paragraph 88" in c.value for c in app.caption))
+
+    def test_full_comparison_works_with_downloads_blocked(self):
+        with patch("urllib.request.urlopen", side_effect=AssertionError("Unexpected download")):
+            app = AppTest.from_file(str(APP)).run()
+            app.checkbox[0].check().run()
+            self.assertFalse(app.exception)
+            self.assertFalse(app.warning)
+            self.assertEqual(sum(int(o.rsplit("(", 1)[1][:-1]) for o in app.selectbox[2].options), 40)
+            app.selectbox[2].set_value("added").run()
+            self.assertTrue(any("Paragraph 88" in c.value for c in app.caption))

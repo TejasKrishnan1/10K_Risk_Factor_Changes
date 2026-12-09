@@ -1,12 +1,14 @@
 """Explore annual Item 1A changes alongside the corresponding held-out forecasts."""
 
 import csv
+import json
 import os
 from collections import Counter
 from difflib import SequenceMatcher
 from html import escape
 from pathlib import Path
 from urllib.request import Request, urlopen
+from zipfile import ZipFile
 
 import streamlit as st
 
@@ -61,6 +63,13 @@ def load_passages(accession, url):
 
 @st.cache_data(max_entries=32, show_spinner=False)
 def changed_passages(prior, current):
+    bundle = ROOT / "evidence/explorer_passages.zip"
+    if bundle.is_file():
+        member = f"{prior['accession']}_{current['accession']}.json"
+        with ZipFile(bundle) as archive:
+            if member in archive.namelist():
+                with archive.open(member) as source:
+                    return json.load(source)
     local = ROOT / "data/paragraph_matches.csv"
     if local.is_file():
         with local.open(encoding="utf-8", newline="") as src:
@@ -177,7 +186,7 @@ def main():
                 raise ValueError("Passage counts differ from the study evidence")
             rows = full
         except (OSError, ValueError) as exc:
-            st.warning(f"Full comparison unavailable. {exc}. Both original filings are linked above.")
+            st.warning(f"Full comparison unavailable. {exc}. For offline access, copy evidence/explorer_passages.zip or data/paragraph_matches.csv from the complete project ZIP into the matching folder, then retry.")
             if st.button("Retry comparison"):
                 changed_passages.clear(prior, current)
                 for filing in (prior, current):
