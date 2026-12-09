@@ -17,6 +17,8 @@ from extract import extract_item_1a
 from match_paragraphs import comparison, passages, side
 
 ROOT = Path(__file__).resolve().parent
+FEATURED_ACCESSION = "0000320193-24-000123"
+FEATURED_PARAGRAPH = "88"
 STATUSES = {
     "edited": "Edited", "added": "Added", "removed": "Removed",
     "partial_current": "Partial overlap in current filing",
@@ -99,16 +101,38 @@ def markup_pair(before, after):
     return [" ".join(parts) for parts in output]
 
 
-def passage_view(rows):
+def passage_view(rows, accession):
     counts = Counter(r["status"] for r in rows)
-    status = st.selectbox("Change type", [s for s in STATUSES if counts[s]],
-                          format_func=lambda s: f"{STATUSES[s]} ({counts[s]})")
+    statuses = [s for s in STATUSES if counts[s]]
+    featured = next((r for r in rows if accession == FEATURED_ACCESSION
+                     and r["status"] == "added"
+                     and str(r["current_paragraph"]) == FEATURED_PARAGRAPH), None)
+    status = st.sidebar.selectbox("Change type", statuses,
+                                  index=statuses.index("added") if featured else 0,
+                                  format_func=lambda s: f"{STATUSES[s]} ({counts[s]})",
+                                  key=f"status-{accession}")
     choices = [r for r in rows if r["status"] == status]
+
     def label(i):
-        r = choices[i]
-        text = r["current_text"] or r["prior_text"]
+        text = choices[i]["current_text"] or choices[i]["prior_text"]
         return f"{i + 1}. {text[:90]}{'…' if len(text) > 90 else ''}"
-    row = choices[st.selectbox("Passage", range(len(choices)), format_func=label)]
+
+    index = choices.index(featured) if featured and status == "added" else 0
+    selected = st.sidebar.selectbox("Passage", range(len(choices)), index=index,
+                                    format_func=label, key=f"passage-{accession}-{status}")
+    row = choices[selected]
+    if featured is not None and row is featured:
+        st.subheader("Apple added new EU app distribution and payment terms")
+    else:
+        st.subheader(f"{STATUSES[status]} passage")
+
+    if status in ("added", "removed"):
+        prefix = "current" if status == "added" else "prior"
+        st.caption(f"{prefix.title()} filing · Paragraph {row[prefix+'_paragraph']} · "
+                   f"Section lines {row[prefix+'_first_line']}–{row[prefix+'_last_line']}")
+        st.html(f"<blockquote>{escape(row[prefix+'_text'])}</blockquote>")
+        return
+
     bodies = markup_pair(row["prior_text"], row["current_text"])
     for column, prefix, body in zip(st.columns(2), ("prior", "current"), bodies):
         column.markdown(f"**{prefix.title()} filing**")
@@ -148,17 +172,24 @@ def model_inputs(window):
 
 def main():
     st.set_page_config(page_title="10-K filing explorer", layout="wide")
-    st.title("10-K risk factor explorer")
+    st.sidebar.header("10-K risk factor explorer")
     companies, entries, examples = catalog()
-    a, b = st.columns(2)
     tickers = sorted({v[0]["ticker"] for v in entries.values()})
-    ticker = a.selectbox("Company", tickers, format_func=lambda t: f"{t} · {companies[t]}")
+    ticker = st.sidebar.selectbox("Company", tickers, index=tickers.index("AAPL") if "AAPL" in tickers else 0,
+                                  format_func=lambda t: f"{t} · {companies[t]}")
     options = sorted((k for k, v in entries.items() if v[0]["ticker"] == ticker),
                      key=lambda k: entries[k][4]["accepted_at"], reverse=True)
-    accession = b.selectbox("Filing date", options, format_func=lambda k: entries[k][4]["accepted_at"][:10])
+    accession = st.sidebar.selectbox("Filing date", options,
+                                     index=options.index(FEATURED_ACCESSION) if FEATURED_ACCESSION in options else 0,
+                                     format_func=lambda k: entries[k][4]["accepted_at"][:10])
     forecast, features, window, prior, current = entries[accession]
-    st.caption(f"{window['sector']} · {forecast['split'].title()} set · "
+    st.title(f"{ticker} · {current['report_date'][:4]} Form 10-K")
+    st.caption(f"{window['sector']} · "
                f"Fiscal year ended {current['report_date']} · SEC accession {accession}")
+    show_changes(accession, prior, current, features, examples)
+    st.markdown(f"[Prior 10-K · {prior['report_date']}]({prior['source_url']})  ·  "
+                f"[Current 10-K · {current['report_date']}]({current['source_url']})")
+    st.divider()
     st.subheader("60-session volatility")
     for col, (label, key) in zip(st.columns(4), (
             ("Trailing volatility", "trailing_volatility"), ("Price-only forecast", "price_ridge"),
@@ -167,17 +198,16 @@ def main():
     st.caption(f"Annualized · Prices through {window['cutoff_session']} · "
                f"Forecast at the {forecast['forecast_session']} close · Outcome ends {window['outcome_end']}")
     model_inputs(window)
-    st.subheader("Item 1A changes")
-    st.write(" · ".join(f"{features[s+'_count']} {STATUSES[s].lower()}" for s in STATUSES))
-    st.markdown(f"[Prior 10-K · {prior['report_date']}]({prior['source_url']})  ·  "
-                f"[Current 10-K · {current['report_date']}]({current['source_url']})")
+
+
+def show_changes(accession, prior, current, features, examples):
     rows = [r for r in examples if r["accession"] == accession and r["status"] in STATUSES]
     expected = Counter({s: int(features[s + "_count"]) for s in STATUSES})
     if not expected.total():
         st.info("The matcher found no changed passages in this pair.")
         return
     # Bind the load request to one filing even when the user switches companies.
-    complete = st.checkbox("Load all changed passages", key=f"full-{accession}", value=not rows)
+    complete = st.sidebar.checkbox("Load all changed passages", key=f"full-{accession}", value=not rows)
     if complete:
         try:
             with st.spinner("Comparing Item 1A passages…"):
@@ -195,8 +225,8 @@ def main():
             complete = False
     if rows:
         if not complete:
-            st.caption(f"Showing {len(rows)} reviewed examples from this filing pair.")
-        passage_view(rows)
+            st.sidebar.caption(f"Showing {len(rows)} reviewed examples from this filing pair.")
+        passage_view(rows, accession)
     elif not complete and not st.session_state.get(f"full-{accession}"):
         st.caption("Select ‘Load all changed passages’ to inspect this filing pair.")
 

@@ -29,10 +29,21 @@ class ExplorerTests(unittest.TestCase):
         self.assertFalse(app.exception)
         self.assertEqual(app.selectbox[1].value, "0000320193-24-000123")
         self.assertEqual(app.metric[-1].value, "21.8%")
-        app.selectbox[2].set_value("added").run()
-        self.assertFalse(app.exception)
-        self.assertIn("No paired paragraph.", [c.value for c in app.caption])
+        self.assertEqual(app.selectbox[2].value, "added")
+        self.assertIn("EU app distribution", app.subheader[0].value)
+        self.assertEqual(app.subheader[1].value, "60-session volatility")
+        self.assertTrue(any("000032019324000123" in m.value for m in app.markdown))
         self.assertTrue(any("Paragraph 88" in c.value for c in app.caption))
+
+    def test_switching_filing_replaces_featured_disclosure(self):
+        app = AppTest.from_file(str(APP)).run()
+        app.selectbox[2].set_value("edited").run()
+        self.assertEqual(app.subheader[0].value, "Edited passage")
+        app.selectbox[0].set_value("COST").run()
+        self.assertFalse(app.exception)
+        self.assertIn("COST", app.title[0].value)
+        self.assertFalse(any("Apple" in h.value for h in app.subheader))
+        self.assertEqual(len(app.metric), 4)
 
     def test_full_comparison_works_with_downloads_blocked(self):
         with patch("urllib.request.urlopen", side_effect=AssertionError("Unexpected download")):

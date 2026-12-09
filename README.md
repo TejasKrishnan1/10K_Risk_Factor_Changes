@@ -41,7 +41,7 @@ python -m pip install -r requirements.txt
 python -m streamlit run filing_explorer.py
 ```
 
-Open the **Local URL** shown in the terminal. Select **Apple → November 1, 2024 → Added** to inspect the EU disclosure, or **Edited** to review wording changes within matched paragraphs. Select **Load all changed passages** to see the full side-by-side comparison. The included passage bundle covers every filing in the explorer and works offline after setup. Press **Ctrl+C** to stop the app.
+Open the **Local URL** shown in the terminal. The explorer opens on Apple’s added EU app distribution and payment disclosure. The original filings and forecasts appear below it. Choose **Edited** in the sidebar to compare wording, or select another company and filing. Select **Load all changed passages** to see the full side-by-side comparison. The included passage bundle covers every filing in the explorer and works offline after setup. Press **Ctrl+C** to stop the app.
 
 ## Verify the results
 
