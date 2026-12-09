@@ -1,0 +1,196 @@
+"""Explore annual Item 1A changes alongside the corresponding held-out forecasts."""
+
+import csv
+import os
+from collections import Counter
+from difflib import SequenceMatcher
+from html import escape
+from pathlib import Path
+from urllib.request import Request, urlopen
+
+import streamlit as st
+
+from collect import filing_html
+from extract import extract_item_1a
+from match_paragraphs import comparison, passages, side
+
+ROOT = Path(__file__).resolve().parent
+STATUSES = {
+    "edited": "Edited", "added": "Added", "removed": "Removed",
+    "partial_current": "Partial overlap in current filing",
+    "partial_prior": "Partial overlap in prior filing",
+}
+
+
+def read_rows(name):
+    with (ROOT / name).open(encoding="utf-8", newline="") as src:
+        return list(csv.DictReader(src))
+
+
+@st.cache_data
+def catalog():
+    def by_accession(name):
+        return {r["accession"]: r for r in read_rows(name)}
+
+    filings = by_accession("study_filings_2016_2024.csv")
+    features = by_accession("evidence/filing_text_features.csv")
+    windows = by_accession("evidence/forecast_dataset.csv")
+    companies = {r["ticker"]: r["name"] for r in read_rows("study_companies.csv")}
+    entries = {}
+    for forecast in read_rows("evidence/filing_forecasts.csv"):
+        accession = forecast["accession"]
+        row = features[accession]
+        entries[accession] = (forecast, row, windows[accession], filings[row["prior_accession"]], filings[accession])
+    return companies, entries, read_rows("evidence/paragraph_match_examples.csv")
+
+
+@st.cache_data(max_entries=32, show_spinner=False)
+def load_passages(accession, url):
+    local = ROOT / "data/raw" / f"{accession}.html"
+    if local.is_file():
+        html = local.read_text(encoding="utf-8")
+    else:
+        agent = os.getenv("SEC_USER_AGENT") or "10K Risk Factors research (github.com/TejasKrishnan1/10K_Risk_Factor_Changes)"
+        with urlopen(Request(url, headers={"User-Agent": agent}), timeout=25) as response:
+            raw = response.read()
+        if not filing_html(raw):
+            raise ValueError("EDGAR did not return a Form 10-K")
+        html = raw.decode("utf-8")
+    return passages(html, extract_item_1a(html))
+
+
+@st.cache_data(max_entries=32, show_spinner=False)
+def changed_passages(prior, current):
+    local = ROOT / "data/paragraph_matches.csv"
+    if local.is_file():
+        with local.open(encoding="utf-8", newline="") as src:
+            return [r for r in csv.DictReader(src) if r["accession"] == current["accession"]
+                    and r["prior_accession"] == prior["accession"] and r["status"] in STATUSES]
+    old, new = (load_passages(r["accession"], r["source_url"]) for r in (prior, current))
+    rows = []
+    for i, j, status, score, links in comparison(old, new):
+        if status in STATUSES:
+            row = dict(status=status, overlap_in_opposite_paragraphs=links)
+            for prefix, values in (("prior", side(old, i)), ("current", side(new, j))):
+                for field, value in zip(("paragraph", "first_line", "last_line", "text"), values):
+                    row[f"{prefix}_{field}"] = value
+            rows.append(row)
+    return rows
+
+
+def markup_pair(before, after):
+    words = [before.split(), after.split()]
+    output = [[], []]
+    for tag, i, j, k, l in SequenceMatcher(None, *words, autojunk=False).get_opcodes():
+        for idx, part in enumerate((words[0][i:j], words[1][k:l])):
+            if part:
+                text = escape(" ".join(part))
+                element = ("del", "ins")[idx]
+                output[idx].append(text if tag == "equal" else f"<{element}>{text}</{element}>")
+    return [" ".join(parts) for parts in output]
+
+
+def passage_view(rows):
+    counts = Counter(r["status"] for r in rows)
+    status = st.selectbox("Change type", [s for s in STATUSES if counts[s]],
+                          format_func=lambda s: f"{STATUSES[s]} ({counts[s]})")
+    choices = [r for r in rows if r["status"] == status]
+    def label(i):
+        r = choices[i]
+        text = r["current_text"] or r["prior_text"]
+        return f"{i + 1}. {text[:90]}{'…' if len(text) > 90 else ''}"
+    row = choices[st.selectbox("Passage", range(len(choices)), format_func=label)]
+    bodies = markup_pair(row["prior_text"], row["current_text"])
+    for column, prefix, body in zip(st.columns(2), ("prior", "current"), bodies):
+        column.markdown(f"**{prefix.title()} filing**")
+        if body:
+            column.caption(f"Paragraph {row[prefix+'_paragraph']} · Section lines "
+                           f"{row[prefix+'_first_line']}–{row[prefix+'_last_line']}")
+            column.html(f"<p>{body}</p>")
+        else:
+            column.caption("No paired paragraph.")
+    if links := row["overlap_in_opposite_paragraphs"]:
+        st.caption(f"Matching wording also appears in opposite-filing paragraph(s) {links}.")
+
+
+def model_inputs(window):
+    with st.expander("Inputs used for this forecast"):
+        inputs = [
+            ("Stock volatility, 60 sessions", "stock_volatility_60d", ".2%"),
+            ("Stock return, 20 sessions", "stock_return_20d", ".2%"),
+            ("SPY volatility, 60 sessions", "spy_volatility_60d", ".2%"),
+            ("Added share of current paragraphs", "added_share", ".2%"),
+            ("Removed share of prior paragraphs", "removed_share", ".2%"),
+            ("Partial overlap, current paragraphs", "partial_current_share", ".2%"),
+            ("Partial overlap, prior paragraphs", "partial_prior_share", ".2%"),
+            ("Section word count change", "relative_length_change", "+.2%"),
+            ("TF-IDF cosine distance", "tfidf_cosine_distance", ".5f"),
+            ("Negative word share change (percentage points)", "negative_share_change", "+.3f"),
+            ("Uncertainty word share change (percentage points)", "uncertainty_share_change", "+.3f"),
+        ]
+        values = []
+        for label, key, fmt in inputs:
+            value = float(window[key])
+            if key in ("negative_share_change", "uncertainty_share_change"):
+                value *= 100
+            values.append({"Input": label, "Value": format(value, fmt)})
+        st.table(values)
+
+
+def main():
+    st.set_page_config(page_title="10-K filing explorer", layout="wide")
+    st.title("10-K risk factor explorer")
+    companies, entries, examples = catalog()
+    a, b = st.columns(2)
+    tickers = sorted({v[0]["ticker"] for v in entries.values()})
+    ticker = a.selectbox("Company", tickers, format_func=lambda t: f"{t} · {companies[t]}")
+    options = sorted((k for k, v in entries.items() if v[0]["ticker"] == ticker),
+                     key=lambda k: entries[k][4]["accepted_at"], reverse=True)
+    accession = b.selectbox("Filing date", options, format_func=lambda k: entries[k][4]["accepted_at"][:10])
+    forecast, features, window, prior, current = entries[accession]
+    st.caption(f"{window['sector']} · {forecast['split'].title()} set · "
+               f"Fiscal year ended {current['report_date']} · SEC accession {accession}")
+    st.subheader("60-session volatility")
+    for col, (label, key) in zip(st.columns(4), (
+            ("Trailing volatility", "trailing_volatility"), ("Price-only forecast", "price_ridge"),
+            ("Price + text forecast", "price_text_ridge"), ("Realized volatility", "forward_volatility_60d"))):
+        col.metric(label, f"{float(forecast[key]):.1%}")
+    st.caption(f"Annualized · Prices through {window['cutoff_session']} · "
+               f"Forecast at the {forecast['forecast_session']} close · Outcome ends {window['outcome_end']}")
+    model_inputs(window)
+    st.subheader("Item 1A changes")
+    st.write(" · ".join(f"{features[s+'_count']} {STATUSES[s].lower()}" for s in STATUSES))
+    st.markdown(f"[Prior 10-K · {prior['report_date']}]({prior['source_url']})  ·  "
+                f"[Current 10-K · {current['report_date']}]({current['source_url']})")
+    rows = [r for r in examples if r["accession"] == accession and r["status"] in STATUSES]
+    expected = Counter({s: int(features[s + "_count"]) for s in STATUSES})
+    if not expected.total():
+        st.info("The matcher found no changed passages in this pair.")
+        return
+    # Bind the load request to one filing even when the user switches companies.
+    complete = st.checkbox("Load all changed passages", key=f"full-{accession}", value=not rows)
+    if complete:
+        try:
+            with st.spinner("Comparing Item 1A passages…"):
+                full = changed_passages(prior, current)
+            if Counter(r["status"] for r in full) != expected:
+                raise ValueError("Passage counts differ from the study evidence")
+            rows = full
+        except (OSError, ValueError) as exc:
+            st.warning(f"Full comparison unavailable. {exc}. Both original filings are linked above.")
+            if st.button("Retry comparison"):
+                changed_passages.clear(prior, current)
+                for filing in (prior, current):
+                    load_passages.clear(filing["accession"], filing["source_url"])
+                st.rerun()
+            complete = False
+    if rows:
+        if not complete:
+            st.caption(f"Showing {len(rows)} reviewed examples from this filing pair.")
+        passage_view(rows)
+    elif not complete and not st.session_state.get(f"full-{accession}"):
+        st.caption("Select ‘Load all changed passages’ to inspect this filing pair.")
+
+
+if __name__ == "__main__":
+    main()

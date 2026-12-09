@@ -413,3 +413,30 @@ penalties and −0.70 to +1.56 with the common penalty. Both intervals include
 zero. These intervals treat issuers as independent and condition on the
 fitted models and observed years. Common market shocks can affect multiple
 issuers at once. [Paired comparisons by sector and year](evidence/disclosure_group_errors.csv)
+
+## Explore an individual filing
+
+From the repository root, run:
+
+```sh
+python -m pip install -r requirements.txt
+python -m streamlit run filing_explorer.py
+```
+
+Select a company and SEC filing date to inspect one of the 214 validation
+and test forecasts across 56 companies. The opening view shows Apple's
+November 1, 2024 filing. Compare each model with realized volatility, expand
+the inputs to see the three price controls and eight disclosure features,
+then inspect the Item 1A passages alongside the two original SEC filings.
+The forecasts come from the saved evaluation. The passage comparison shows
+the wording behind the filing-level features.
+
+Where reviewed examples are available, they open immediately offline.
+Select **Load all changed passages** to see the complete comparison.
+The explorer uses `data/paragraph_matches.csv` if present. Otherwise it runs
+the study matcher for the selected pair, reading local HTML from `data/raw/`
+or downloading missing originals from EDGAR. To identify archive requests
+with your own contact details, set `SEC_USER_AGENT` before starting the app.
+Complete comparisons must agree with the study's saved counts for all five
+change types. Added and removed text is marked on its respective side.
+Partial overlaps list the opposite filing's paragraph numbers.

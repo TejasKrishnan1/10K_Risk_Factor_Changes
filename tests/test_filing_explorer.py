@@ -1,0 +1,34 @@
+import unittest
+from pathlib import Path
+
+from streamlit.testing.v1 import AppTest
+
+from filing_explorer import catalog, markup_pair
+
+APP = Path(__file__).resolve().parents[1] / "filing_explorer.py"
+
+
+class ExplorerTests(unittest.TestCase):
+    def test_forecast_links_to_correct_filings_and_time_window(self):
+        _, entries, _ = catalog()
+        for acc, (forecast, features, window, prior, current) in entries.items():
+            self.assertEqual((prior["accession"], current["accession"]), (features["prior_accession"], acc))
+            self.assertEqual(forecast["ticker"], current["ticker"])
+            self.assertEqual(forecast["forecast_session"], window["forecast_session"])
+            self.assertEqual(forecast["forward_volatility_60d"], window["forward_volatility_60d"])
+            self.assertIn(forecast["split"], ("test", "validation"))
+            self.assertEqual(window["purged"], "0")
+
+    def test_diff_preserves_and_escapes_source_text(self):
+        self.assertEqual(markup_pair("A <tag>", "A & cost"),
+                         ["A <del>&lt;tag&gt;</del>", "A <ins>&amp; cost</ins>"])
+
+    def test_offline_example_changes_passage_and_displays_realized_value(self):
+        app = AppTest.from_file(str(APP)).run()
+        self.assertFalse(app.exception)
+        self.assertEqual(app.selectbox[1].value, "0000320193-24-000123")
+        self.assertEqual(app.metric[-1].value, "21.8%")
+        app.selectbox[2].set_value("added").run()
+        self.assertFalse(app.exception)
+        self.assertIn("No paired paragraph.", [c.value for c in app.caption])
+        self.assertTrue(any("Paragraph 88" in c.value for c in app.caption))
