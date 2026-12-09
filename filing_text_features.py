@@ -154,6 +154,7 @@ def build(root, lexicon):
     for _, batch in groupby(chronological, key=lambda key: datetime.fromisoformat(pairs[key]["accepted_at"])):
         batch = list(batch)
         for key in batch:
+            # Freeze word weights after the training years.
             if 2016 <= int(pairs[key]["accepted_at"][:4]) <= 2020:
                 idf.add(documents[key[1]][1])
         for key in batch:

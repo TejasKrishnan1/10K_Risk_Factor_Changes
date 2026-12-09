@@ -56,6 +56,7 @@ def compare(rows, *, models=RIDGE_MODELS, alphas=ALPHAS):
         x = {s: matrix(group, columns) for s, group in groups.items()}
         best_mae = float("inf")
         best_model = None
+        # Pick the penalty on validation filings before scoring the test set.
         for alpha in alphas:
             model = make_pipeline(StandardScaler(), Ridge(alpha=alpha, solver="svd"))
             model.fit(x["train"], np.log(actual["train"]))

@@ -61,6 +61,7 @@ def annualized_volatility(closes):
 
 def split_for(accepted_at, outcome_end):
     year = datetime.fromisoformat(accepted_at).astimezone(NEW_YORK).year
+    # Drop a filing if its 60-day outcome runs into the next split.
     if 2016 <= year <= 2020:
         return "train", outcome_end >= date(2021, 1, 1)
     if 2021 <= year <= 2022:
