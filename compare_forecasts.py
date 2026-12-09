@@ -42,7 +42,7 @@ def errors(actual, predicted):
     return {"mae": float(np.mean(np.abs(residuals))), "rmse": float(np.sqrt(np.mean(residuals**2)))}
 
 
-def compare(rows):
+def compare(rows, *, models=RIDGE_MODELS, alphas=ALPHAS):
     groups = split_rows(rows)
     actual = {split: matrix(group, [TARGET]).ravel() for split, group in groups.items()}
     if np.any(actual["train"] <= 0):
@@ -52,11 +52,11 @@ def compare(rows):
                    for s in holdouts}
     penalties = {"trailing_volatility": ""}
     tuning = []
-    for name, columns in RIDGE_MODELS.items():
+    for name, columns in models.items():
         x = {s: matrix(group, columns) for s, group in groups.items()}
         best_mae = float("inf")
         best_model = None
-        for alpha in ALPHAS:
+        for alpha in alphas:
             model = make_pipeline(StandardScaler(), Ridge(alpha=alpha, solver="svd"))
             model.fit(x["train"], np.log(actual["train"]))
             estimate = np.exp(model.predict(x["validation"]))

@@ -364,3 +364,52 @@ incremental predictive value from text in this sample.
 [Validation and test metrics](evidence/forecast_metrics.csv) ·
 [Forecasts by accession](evidence/filing_forecasts.csv) ·
 [Validation scores for each penalty](evidence/ridge_validation.csv)
+
+## What drove the difference?
+
+The two Ridge models above selected different penalties on validation. To
+compare the feature sets at the same penalty, run `python3 explain_forecasts.py`.
+It repeats the comparison with alpha fixed at 10, the full model's
+validation-selected value. Every variant uses the same training filings,
+price predictors, and evaluation rows. The edit features measure paragraph
+turnover, partial overlap, section length change and TF-IDF distance. Tone
+uses changes in the shares of negative and uncertainty words.
+
+| Features at alpha 10 | Validation MAE (volatility points) | Test MAE (volatility points) |
+| --- | ---: | ---: |
+| Prices | 9.87 | 11.42 |
+| Prices + edits | 11.13 | 11.25 |
+| Prices + tone | 10.05 | 11.40 |
+| Prices + edits + tone | 11.55 | 11.13 |
+
+Adding all eight text features improved test MAE by 0.29 points at the common
+penalty. Edits alone improved it by 0.17 points and tone alone by 0.02.
+All three additions increased validation error. The feature groups overlap
+in what they can predict, so their individual gains need not add up to the
+combined gain. [Feature-group results](evidence/disclosure_ablations.csv)
+
+With the original penalties, the full model improved 46 of 112 test filings
+and worsened 66. Its average gain was 3.27 points in 2023 and a loss of
+0.18 in 2024. Consumer Discretionary showed the largest average gain
+(3.91 points across 38 filings), followed by Information Technology
+(1.18 across 38). Consumer Staples lost 0.57 points across 36 filings.
+
+Carvana had both the largest gain and the largest loss in the original
+comparison. Its 2023 filing added 33 risk paragraphs and removed 25.
+Prices alone predicted 492.4% annualized volatility and prices plus text
+predicted 332.4%. Both overshot the realized 125.2%. In 2024, Carvana added
+14 paragraphs and removed 55. Adding text lowered the forecast from 69.7%
+to 60.5% when realized volatility was 89.0%. Leaving just the 2023 Carvana
+observation out of the test score reduces the original mean gain from 1.54
+to 0.12 points. At the common penalty, the remaining 111 filings show a mean
+loss of 0.18 points. [Filing-level errors](evidence/disclosure_filing_errors.csv) ·
+[Filing text measurements](evidence/filing_text_features.csv)
+
+For uncertainty, the analysis resamples whole issuers with replacement
+10,000 times (seed 42), keeps both forecasts for each selected filing, and
+recalculates the filing-weighted mean absolute-error gain. The 95% percentile
+interval across 56 test issuers is −0.66 to +4.91 points with the original
+penalties and −0.70 to +1.56 with the common penalty. Both intervals include
+zero. These intervals treat issuers as independent and condition on the
+fitted models and observed years. Common market shocks can affect multiple
+issuers at once. [Paired comparisons by sector and year](evidence/disclosure_group_errors.csv)
