@@ -113,13 +113,17 @@ def check_snapshot(sources, coverage):
             raise ValueError("Filing windows differ from saved coverage")
 
 
+def study_schedule():
+    return xcals.get_calendar("XNYS", start="2014-01-01", end="2025-04-30").schedule
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--cache", type=Path, default=CACHE)
     parser.add_argument("--check", action="store_true",
                         help="verify price series and windows against committed evidence before writing prices")
     args = parser.parse_args()
-    schedule = xcals.get_calendar("XNYS", start="2014-01-01", end="2025-04-30").schedule
+    schedule = study_schedule()
     valid_days = set(schedule.index.date)
     universe = symbols()
     prices, sources, observations = {}, [], []

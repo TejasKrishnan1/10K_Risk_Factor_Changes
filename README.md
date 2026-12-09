@@ -297,3 +297,37 @@ trailing window ends Friday, January 15, before the market holiday. Its
 forecast close is January 19 and its 60th forward return ends April 14.
 Completeness measures trading-session coverage. The data are a retrospective
 adjusted-price snapshot and do not establish the historical vendor vintage.
+
+## Volatility forecasting dataset
+
+[The forecasting dataset](evidence/forecast_dataset.csv) has one row per
+price-eligible current accession. After building the daily price panel, run
+`python3 forecast_dataset.py` to rebuild it. The script verifies each price
+series against its saved hash and checks each filing's identity and window
+against the coverage audit before joining its disclosure features.
+
+| Role | Columns and interpretation |
+| --- | --- |
+| Price controls | `stock_volatility_60d` and `spy_volatility_60d` use the 60 daily log returns ending at the cutoff. `stock_return_20d` is the cumulative stock return over the last 20 sessions, calculated as ending adjusted close divided by starting adjusted close minus one. |
+| Text predictors | Added, removed and partial-overlap paragraph shares, relative length change, TF-IDF cosine distance, and the changes in negative and uncertainty word shares come from the current filing's comparison with its predecessor. |
+| Target | `forward_volatility_60d` uses 60 stock log returns beginning with the move from the forecast close to the following close. All volatility columns use the sample standard deviation multiplied by the square root of 252 and are expressed as decimals. |
+| Audit and grouping | The accessions, issuer identifiers, dates, study-roster sector, split and purge flag identify the observation and its evaluation period. |
+
+For example, Apple filed at 6:08 p.m. Eastern on Thursday, November 2, 2023.
+The controls use prices through Thursday's close. The forecast anchor is
+Friday, November 3, so the first target return runs from Friday's close to
+Monday's close. The last return ends February 1, 2024. Apple's trailing
+annualized volatility was 20.93% and its subsequent realized volatility was
+18.42%.
+
+Split assignment uses the SEC acceptance year in New York. Use rows with
+`purged = 0` for modeling. A training or validation filing is flagged if
+its last target return reaches the next split's calendar year. The final test
+period has no following split, so late-2024 filings can use outcomes that
+mature in 2025. All 471 price-eligible observations remain visible for audit.
+
+| Split | Acceptance years | Filing pairs | Purged | Available for modeling |
+| --- | --- | ---: | ---: | ---: |
+| Train | 2016–2020 | 249 | 9 | 240 |
+| Validation | 2021–2022 | 110 | 8 | 102 |
+| Test | 2023–2024 | 112 | 0 | 112 |
