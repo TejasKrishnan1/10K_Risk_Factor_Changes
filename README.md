@@ -440,3 +440,58 @@ with your own contact details, set `SEC_USER_AGENT` before starting the app.
 Complete comparisons must agree with the study's saved counts for all five
 change types. Added and removed text is marked on its respective side.
 Partial overlaps list the opposite filing's paragraph numbers.
+
+## Trace a forecast in PostgreSQL
+
+The expanded study uses PostgreSQL 15 or newer for CSV header verification.
+From the repository root, load the usable filings into `risk_pilot` as described
+under **Expanded filing sample**. Generate `data/paragraph_matches.csv` with
+`python3 match_paragraphs.py` and `data/daily_prices.csv` with
+`python3 price_coverage.py --check` after collecting the prices. The filing
+features and holdout predictions are already in `evidence/`. Then run:
+
+```sh
+psql -X -d risk_pilot -f sql/load_study.sql
+psql -X -d risk_pilot -f sql/study_counts.sql
+psql -X -d risk_pilot --csv -v accession=0000320193-24-000123 -f sql/filing_trace.sql > apple_trace.csv
+psql -X -q -d risk_pilot --csv -f sql/price_index_benchmark.sql
+```
+
+The load creates the `study` schema on its first run. Each later run replaces
+the derived study snapshot in one transaction. An import or validation failure
+rolls it back. The existing company, filing and risk-section records stay in
+the public schema. Each comparison is keyed by the current SEC accession.
+
+| Study table | One row represents |
+| --- | --- |
+| `filing_pairs` | A current and prior accession for two consecutive annual disclosures. |
+| `paragraphs` | A paragraph in a filing used in a comparison, with its wording and extracted line range. A filing used in two pairs shares one set of paragraphs. |
+| `paragraph_changes` | A matched pair of paragraphs or a one-sided change, with its status, similarity and any opposite-filing overlap references. |
+| `daily_prices` | One stock or SPY session with the close and adjusted close. |
+| `text_features` | The eight disclosure predictors for one filing pair. |
+| `forecast_windows` | The session boundaries, price controls, realized volatility, split and purge flag for a price-eligible filing. |
+| `model_predictions` | One model's saved prediction for a validation or test filing. |
+
+The trace returns each changed passage alongside the prior and current wording,
+the SEC source link, selected text features, forecast-date price, both Ridge
+forecasts and realized volatility. For training or purged observations the
+prediction fields are empty. The loader reconciles passage counts and prediction
+coverage against the saved evidence. It also recomputes all three price controls
+and the forward volatility from daily prices, within an absolute tolerance of
+`1e-8`, before it commits.
+
+The [index benchmark](evidence/price_index_benchmark.csv) uses a temporary
+copy of the daily price table. It looks up Apple's 61 closing prices from
+November 1, 2024 through January 31, 2025, first without an index and then
+with the same unique B-tree on ticker and session as the real table's primary
+key. Each measurement is the median execution time from nine warm-cache
+`EXPLAIN ANALYZE` runs after one warm-up. Timings depend on hardware and cache
+state. The script rolls back the temporary experiment.
+
+The [verified load](evidence/relational_load_check.csv) linked 471 filing pairs,
+66,416 distinct filing paragraphs, 166,166 daily prices and 642 model
+predictions. Two loads of the same snapshot produced the same counts and Apple
+trace. A deliberately invalid prediction rolled the reload back. Apple's
+November 2024 trace returns 40 changed passages. The [example row](evidence/filing_trace_example.csv)
+shows its added paragraph 88 about EU app distribution alongside the 24.4%
+price-only forecast, 23.3% price-plus-text forecast and 21.8% realized volatility.

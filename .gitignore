@@ -1,3 +1,7 @@
 __pycache__/
 data/quotes/
 data/daily_prices.csv
+data/raw/
+data/sections/
+data/study_usable_filings.csv
+data/paragraph_matches.csv
