@@ -1,27 +1,32 @@
-# Can a company's risk warnings tell us how much its stock will swing?
+# 10-K risk disclosures and future stock volatility
 
-Each year, U.S. public companies describe what could go wrong with their business in the **Risk Factors** section of their annual report (10-K, Item 1A). This project shows exactly what changed from one year to the next. It also tests whether those edits help predict how widely a stock's price swings over the next 60 trading days. That measure is called **volatility**.
+Do year-over-year changes in Item 1A of a company's Form 10-K improve volatility forecasts beyond what recent prices already tell us? This study links changes in individual risk disclosures to realized stock volatility over the 60 trading sessions following the forecast date.
 
-**The most accurate forecast assumed each stock would stay about as volatile as it had been over the previous 60 trading days.** [Run the explorer](#run-the-explorer)
+**Trailing 60-session volatility produced the most accurate forecasts.** Adding disclosure features improved the price-based regression on average during the final test, but most of that gain came from a single filing. [Run the filing explorer](#run-the-explorer)
 
-## What did we find?
+## Study design
 
-We started with 10 companies, expanded to 60 across three sectors, and compared 471 pairs of annual filings. We saved 112 filings from 2023–2024 for the final test.
+The study expanded from a 10-company pilot to a roster of 60 companies in information technology, consumer staples, and consumer discretionary. Across 471 pairs of consecutive annual filings, the analysis measures paragraph additions and removals, changes in wording, and shifts in negative and uncertainty language. Each comparison uses the SEC acceptance timestamp to align the disclosure with price data available at filing.
 
-| Forecast | Average error on the test |
+We trained the models on 2016–2020 filings, selected the Ridge regression penalties on 2021–2022 filings, and evaluated all three forecasts on the same 112 filings from 2023–2024. Training and validation observations were excluded when their outcome windows extended into the next period.
+
+## Results
+
+| Forecast | Test mean absolute error (annualized volatility points) |
 | --- | ---: |
-| Use the stock's volatility over the previous 60 trading days | **8.04 points** |
-| Use a model based on stock and market prices | 12.68 points |
-| Add changes in the company's risk warnings to that model | 11.13 points |
+| Trailing 60-session stock volatility | **8.04** |
+| Ridge regression with stock and market price features | 12.68 |
+| Ridge regression with price and disclosure features | 11.13 |
 
-Predicting 28% annualized volatility when the actual figure is 20% gives an error of 8 points. Adding text helped on **46 filings** and hurt on **66**. One large improvement for Carvana in 2023 accounted for most of the average gain. [Forecasts by filing](evidence/filing_forecasts.csv)
+Adding disclosure features reduced absolute error for 46 test filings and increased it for 66. Carvana's 2023 filing accounted for most of the average improvement. Excluding that observation reduced the gain over the price-only model from 1.54 volatility points to 0.12. [Forecasts by filing](evidence/filing_forecasts.csv)
 
-**Did bigger rewrites signal bigger swings?** Of the 28 test filings with the most paragraph changes, 16 stocks became more volatile. Of the 28 with the fewest changes, 15 did. That one-stock difference gives little reason to treat heavy editing as a warning sign. The study measures swings in either direction.
+The extent of rewriting also showed little relationship with subsequent increases in volatility. Among the 28 test filings with the largest share of changed paragraphs, volatility rose for 16. Among the 28 with the smallest share, it rose for 15. These results concern forecast accuracy and do not establish a causal effect on stock prices.
 
-## What can you use it for?
+## Applications
 
-- **Find a change worth investigating.** An analyst following Apple can jump to the paragraph it added in 2024 about distributing apps in the EU, then open the SEC filing to read it in context. [Apple example](evidence/filing_trace_example.csv)
-- **Check a forecast against reality.** For that filing, recent volatility suggested **20.1%**, the model using prices and text predicted **23.3%**, and actual volatility was **21.8%**. A risk team can make the same comparison for other companies in the explorer.
+**Equity research.** The explorer helps analysts identify a specific revision and review it in the context of both original filings. For example, Apple's 2024 filing added a paragraph describing changes to app distribution in the EU under the Digital Markets Act. The side-by-side view distinguishes that new disclosure from edits to existing language. [Apple filing example](evidence/filing_trace_example.csv)
+
+**Risk analysis.** A risk team can examine whether the additional disclosure data improved a particular forecast. For the same Apple filing, the price-only model forecast 24.4% annualized volatility. Adding text lowered the forecast to 23.3%, closer to the realized 21.8%. The trailing-volatility benchmark, at 20.1%, provides a reference for both estimates.
 
 ## Run the explorer
 
@@ -36,7 +41,7 @@ python -m pip install -r requirements.txt
 python -m streamlit run filing_explorer.py
 ```
 
-Open the **Local URL** shown in the terminal. Try **Apple → November 1, 2024 → Added** for the EU app paragraph, or choose **Edited** to see individual word changes. The saved examples work offline after setup. **Load all changed passages** can fetch the original filings from the SEC. Press **Ctrl+C** to stop the app.
+Open the **Local URL** shown in the terminal. Select **Apple → November 1, 2024 → Added** to inspect the EU disclosure, or **Edited** to review wording changes within matched paragraphs. The saved examples work offline after setup. **Load all changed passages** can fetch the original filings from the SEC. Press **Ctrl+C** to stop the app.
 
 ## Verify the results
 
