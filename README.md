@@ -28,6 +28,8 @@ The extent of rewriting also showed little relationship with subsequent increase
 
 **Risk analysis.** A risk team can examine whether the additional disclosure data improved a particular forecast. For the same Apple filing, the price-only model forecast 24.4% annualized volatility. Adding text lowered the forecast to 23.3%, closer to the realized 21.8%. The trailing-volatility benchmark, at 20.1%, provides a reference for both estimates.
 
+For a comparison beyond the study period, select **Alphabet analyst note** in the explorer sidebar. It pairs Alphabet’s FY2024 warning about investment returns with its FY2025 discussion of long-term contracts and unused AI and cloud capacity. Both excerpts link directly to Item 1A.
+
 ## Run the explorer
 
 On Mac or Linux, use Git and Python 3.12. Open a terminal and run the commands below. If you already have the project open in VS Code, skip the first two lines.

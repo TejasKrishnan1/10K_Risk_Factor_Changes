@@ -170,9 +170,42 @@ def model_inputs(window):
         st.table(values)
 
 
+def alphabet_comparison():
+    st.title("Alphabet · AI and cloud capacity")
+    st.caption("Item 1A analyst note · FY2024 to FY2025 · Outside the 2016–2024 forecast study")
+    prior, current = st.columns(2)
+    with prior:
+        st.subheader("FY2024 · Return on investment")
+        st.markdown("> “may not result in an adequate return of capital”")
+        st.write("Alphabet warned that investments beyond advertising might earn too little. "
+                 "It also flagged the risk that changes in technology or usage could shorten "
+                 "the useful life of its infrastructure.")
+        st.markdown("[Read FY2024 Item 1A](https://www.sec.gov/Archives/edgar/data/1652044/"
+                    "000165204425000014/goog-20241231.htm#:~:text=Our%20ongoing%20investment)")
+    with current:
+        st.subheader("FY2025 · Leases and unused capacity")
+        st.markdown("> “excess capacity that we cannot easily redeploy”")
+        st.write("Alphabet described leasing capacity from third parties for AI and cloud computing. "
+                 "It warned that a downturn or a failure to deliver on long-term contracts could "
+                 "leave it with unused capacity and unpaid bills from customers.")
+        st.markdown("[Read FY2025 Item 1A](https://www.sec.gov/Archives/edgar/data/1652044/"
+                    "000165204426000018/goog-20251231.htm#:~:text=To%20meet%20the%20compute%20capacity)")
+    st.subheader("Analyst note")
+    st.write("For Google Cloud, the timing matters. Alphabet can commit to computing capacity "
+             "before customers use it. If demand slows, lease payments can continue while "
+             "the revenue meant to cover them falls short.")
+    st.markdown("**What to check next.** In the next filing, compare growth in lease commitments "
+                "with growth in Google Cloud revenue. Alphabet reports leases across the company, "
+                "so that comparison is a starting point for questions about utilization.")
+
+
 def main():
     st.set_page_config(page_title="10-K filing explorer", layout="wide")
     st.sidebar.header("10-K risk factor explorer")
+    view = st.sidebar.radio("View", ("Study filings", "Alphabet analyst note"))
+    if view == "Alphabet analyst note":
+        alphabet_comparison()
+        return
     companies, entries, examples = catalog()
     tickers = sorted({v[0]["ticker"] for v in entries.values()})
     ticker = st.sidebar.selectbox("Company", tickers, index=tickers.index("AAPL") if "AAPL" in tickers else 0,

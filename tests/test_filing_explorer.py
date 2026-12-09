@@ -54,3 +54,17 @@ class ExplorerTests(unittest.TestCase):
             self.assertEqual(sum(int(o.rsplit("(", 1)[1][:-1]) for o in app.selectbox[2].options), 40)
             app.selectbox[2].set_value("added").run()
             self.assertTrue(any("Paragraph 88" in c.value for c in app.caption))
+
+    def test_alphabet_note_links_both_filings_and_returns_to_study(self):
+        app = AppTest.from_file(str(APP)).run()
+        app.radio[0].set_value("Alphabet analyst note").run()
+        self.assertFalse(app.exception)
+        body = "\n".join(item.value for item in app.markdown)
+        self.assertIn("000165204425000014/goog-20241231.htm", body)
+        self.assertIn("000165204426000018/goog-20251231.htm", body)
+        self.assertIn("excess capacity", body)
+        self.assertEqual(len(app.metric), 0)
+        app.radio[0].set_value("Study filings").run()
+        self.assertFalse(app.exception)
+        self.assertEqual(app.selectbox[1].value, "0000320193-24-000123")
+        self.assertEqual(len(app.metric), 4)
