@@ -331,3 +331,36 @@ mature in 2025. All 471 price-eligible observations remain visible for audit.
 | Train | 2016–2020 | 249 | 9 | 240 |
 | Validation | 2021–2022 | 110 | 8 | 102 |
 | Test | 2023–2024 | 112 | 0 | 112 |
+
+## Does disclosure text improve volatility forecasts?
+
+The simplest forecast carries a stock's trailing 60-session volatility forward.
+The price-only Ridge model uses trailing stock volatility, the stock's 20-session
+return, and trailing SPY volatility. The third model adds the eight Item 1A
+change features from the forecasting dataset.
+
+Run `python3 compare_forecasts.py` after installing the requirements. The
+committed forecasting dataset is sufficient to reproduce the comparison.
+Both Ridge models standardize predictors and fit log forward volatility on
+the 240 training filings. For each model, the penalty with the lowest mean
+absolute error (MAE) on the 102 validation filings is selected from 0.01,
+0.1, 1, 10, 100 and 1000. Exact ties select the smaller penalty. The fitted
+training model is then applied to the 112 test filings. Predictions are
+exponentiated before scoring. Each filing has equal weight.
+
+| Forecast | Selected penalty | Test MAE (volatility points) | Test RMSE (volatility points) |
+| --- | ---: | ---: | ---: |
+| Trailing stock volatility | — | 8.04 | 13.73 |
+| Price-only Ridge | 0.01 | 12.68 | 39.06 |
+| Price-plus-text Ridge | 10 | 11.13 | 24.41 |
+
+One volatility point is one percentage point of annualized volatility. The
+evidence CSVs store decimals. Adding disclosure text reduced test MAE by
+1.54 points relative to price-only Ridge, but increased validation MAE from
+9.74 to 11.55 points. Trailing volatility had the lowest MAE and root mean
+squared error (RMSE) in both periods. The results give mixed evidence for
+incremental predictive value from text in this sample.
+
+[Validation and test metrics](evidence/forecast_metrics.csv) ·
+[Forecasts by accession](evidence/filing_forecasts.csv) ·
+[Validation scores for each penalty](evidence/ridge_validation.csv)
