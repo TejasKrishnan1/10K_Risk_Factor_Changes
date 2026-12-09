@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>What changed in the 10-K?</title>
+<link rel="stylesheet" href="style.css"><script defer src="explorer.js"></script>
+</head><body>
+<header><div class="wrap top"><strong>10-K Filing Explorer</strong><a href="https://github.com/TejasKrishnan1/10K_Risk_Factor_Changes">GitHub repository</a></div></header>
+<main class="wrap">
+<h1>What changed in the 10-K?</h1>
+<p class="lead">Compare year-over-year edits to company risk disclosures and see how volatility forecasts held up after each filing.</p>
+<nav aria-label="Explorer views"><button type="button" aria-controls="explore" aria-pressed="true">Filing explorer</button><button type="button" aria-controls="findings" aria-pressed="false">Study findings</button><button type="button" aria-controls="alphabet" aria-pressed="false">Alphabet analyst note</button></nav>
+<div id="explore">
+<form id="filters"><label>Company<select id="company"><option value="">All companies</option></select></label><label>Search changed passages<input type="search" id="query" placeholder="Try supply chain or alternative payment processing"></label></form>
+<p role="status" id="status">Loading filing comparisons…</p>
+<section id="comparison" hidden><div class="selectors"><label>Filing pair<select id="filing"></select></label><label>Passage<select id="passage"></select></label></div>
+<div class="columns"><article><p class="eyebrow" id="type"></p><h2 id="headline"></h2><div id="text"></div><div id="links"></div></article>
+<aside><h2>After the filing</h2><p>Annualized stock volatility over 60 trading sessions</p><dl id="metrics"></dl><p id="session"></p></aside></div></section>
+</div>
+<section id="findings" class="finding" hidden><h2>What the study found</h2><p>Across 112 test filings, the previous 60 sessions of stock volatility gave the closest forecast. Its average error was <strong>8.04 volatility points</strong>, compared with 11.13 for the model using prices and disclosures. Most of the text model’s improvement over the price-only regression came from one Carvana filing.</p></section>
+<section id="alphabet" class="finding" hidden><h2>Alphabet analyst note · FY2024 to FY2025</h2><p>In FY2024, Alphabet warned that its infrastructure investments might earn too little. In FY2025, it described a specific exposure for Google Cloud and AI computing. Long-term leases can leave Alphabet paying for capacity it cannot readily put to another use if demand slows.</p><p><strong>What to check next.</strong> Compare growth in company-wide lease commitments with Google Cloud revenue. This case falls outside the historical forecast study.</p><p><a href="https://www.sec.gov/Archives/edgar/data/1652044/000165204425000014/goog-20241231.htm">FY2024 10-K</a> · <a href="https://www.sec.gov/Archives/edgar/data/1652044/000165204426000018/goog-20251231.htm">FY2025 10-K</a></p></section>
+</main></body></html>

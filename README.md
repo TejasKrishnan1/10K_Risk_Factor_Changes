@@ -1,8 +1,12 @@
 # 10-K risk disclosures and future stock volatility
 
-Do year-over-year changes in Item 1A of a company's Form 10-K improve volatility forecasts beyond what recent prices already tell us? This study links changes in individual risk disclosures to realized stock volatility over the 60 trading sessions following the forecast date.
+[**Open the live filing explorer**](https://ten-k-filings-tejas.fresh-gull-3497.chatgpt.site/) · [Run locally](#run-the-explorer)
 
-**Trailing 60-session volatility produced the most accurate forecasts.** Adding disclosure features improved the price-based regression on average during the final test, but most of that gain came from a single filing. [Run the filing explorer](#run-the-explorer)
+Apple’s 2024 10-K added a paragraph explaining how EU rules changed app distribution and payments. The explorer opens on that paragraph. Search 18,152 changed passages across 214 filing pairs, read the original filings, and compare each forecast with what happened next. **Study findings** and **Alphabet analyst note** open in separate views.
+
+**Did the wording help predict volatility?** Across 112 test filings, recent stock volatility gave the closest forecast, with an average error of 8.04 annualized volatility points. The model using prices and disclosure changes averaged 11.13 points. Most of its improvement over the price-only regression came from one Carvana filing.
+
+[![Apple’s added EU disclosure and its three volatility forecasts alongside the realized 21.8%](demo/filing-explorer.jpg)](https://ten-k-filings-tejas.fresh-gull-3497.chatgpt.site/)
 
 ## Study design
 
