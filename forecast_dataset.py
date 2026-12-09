@@ -86,8 +86,8 @@ def build_dataset(features, coverage, companies, prices, schedule):
             raise ValueError(f"{accession}: filing identity or price window differs from audit")
         if not window["eligible"]:
             continue
-        trailing = schedule.loc[window["trailing_start"]:window["cutoff_session"]].index.date
-        forward = schedule.loc[window["forecast_session"]:window["outcome_end"]].index.date
+        trailing = schedule.loc[window["trailing_start"].isoformat():window["cutoff_session"].isoformat()].index.date
+        forward = schedule.loc[window["forecast_session"].isoformat():window["outcome_end"].isoformat()].index.date
         history = [stock[day][1] for day in trailing]
         market_history = [market[day][1] for day in trailing]
         future = [stock[day][1] for day in forward]

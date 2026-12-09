@@ -5,3 +5,4 @@ data/raw/
 data/sections/
 data/study_usable_filings.csv
 data/paragraph_matches.csv
+.venv/
