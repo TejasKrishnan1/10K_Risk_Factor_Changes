@@ -1,12 +1,12 @@
 # 10-K risk disclosures and future stock volatility
 
-[**Open the live filing explorer**](https://ten-k-filings-tejas.fresh-gull-3497.chatgpt.site/) · [Run locally](#run-the-explorer)
+[**Open the live filing explorer**](https://tejaskrishnan1.github.io/10K_Risk_Factor_Changes/) · [Run locally](#run-the-explorer)
 
 Apple’s 2024 10-K added a paragraph explaining how EU rules changed app distribution and payments. The explorer opens on that paragraph. Search 18,152 changed passages across 214 filing pairs, read the original filings, and compare each forecast with what happened next. **Study findings** and **Alphabet analyst note** open in separate views.
 
 **Did the wording help predict volatility?** Across 112 test filings, recent stock volatility gave the closest forecast, with an average error of 8.04 annualized volatility points. The model using prices and disclosure changes averaged 11.13 points. Most of its improvement over the price-only regression came from one Carvana filing.
 
-[![Apple’s added EU disclosure and its three volatility forecasts alongside the realized 21.8%](demo/filing-explorer.jpg)](https://ten-k-filings-tejas.fresh-gull-3497.chatgpt.site/)
+[![Apple’s added EU disclosure in the 10-K Disclosure Review filing explorer](demo/filing-explorer.jpg)](https://tejaskrishnan1.github.io/10K_Risk_Factor_Changes/)
 
 ## Study design
 

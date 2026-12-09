@@ -86,6 +86,7 @@ function search(initial = false) {
   }
   byId("status").textContent = count ? count.toLocaleString("en-US") + " changed passages across " +
     matches.size.toLocaleString("en-US") + " filing pairs" : "No matching passages. Try another phrase or company.";
+  byId("selectors").hidden = !count;
   byId("comparison").hidden = !count;
   if (count) showFiling(initial);
 }
